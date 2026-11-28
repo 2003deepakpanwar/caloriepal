@@ -60,14 +60,8 @@ Same inputs always give the same answer. No AI call for something that's pure ma
 ### 2. AI quota is atomic
 Users get **20 photo uploads per day**. The `AIUsage` collection has a unique compound index on `(userId, date)`. The check-and-increment is a single `findOneAndUpdate` with upsert, so two simultaneous requests can't both pass the limit — the second one hits duplicate-key error 11000 and returns HTTP 429.
 
-### 3. Delete is optimistic with rollback
-Render's free dyno sleeps after 15 min idle. First request after a cold start can take 20+ seconds. If we waited for the server to confirm a delete, the UI would feel broken. So we drop the row from state immediately and roll back if the API returns a real error (ignoring 404s, which just mean someone double-clicked).
-
-### 4. Auto-fill respects user's portion
-When the user types "chapati" with Qty = 3, we pass `?quantity=3&unit=pieces` to the AI. The AI scales calories to that portion. The frontend only overwrites calories + macros — it keeps the user's quantity and unit so they stay in control.
-
-### 5. 6 PM dinner = cron-job.org + in-process node-cron (belt and braces)
-Render's free dyno can sleep through an internal cron. cron-job.org hits our `/api/dinner/cron` endpoint (secured with a bearer secret) at 18:00 Asia/Kolkata — this wakes the dyno AND fires the recommendation generation. A secondary in-process `node-cron` is there as a backup.
+### 3. 6 PM dinner uses an external cron
+cron-job.org pings our `/api/dinner/cron` endpoint at 18:00 IST every day with a bearer secret. This triggers the recommendation + email for every user.
 
 ---
 
