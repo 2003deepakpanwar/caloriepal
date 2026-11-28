@@ -175,36 +175,3 @@ npm run dev
 ```
 
 Open: http://localhost:3000
-
----
-
-## Deployment (free tier end-to-end)
-
-1. **MongoDB Atlas** — create M0 cluster, add DB user, allow IP `0.0.0.0/0`.
-2. **Render** — New → Blueprint → pick repo (reads `render.yaml`). Fill env vars.
-3. **Vercel** — Import repo, **set Root Directory to `frontend`**, add `NEXT_PUBLIC_API_URL`.
-4. **Resend** — verify sender (or use `onboarding@resend.dev`), paste API key into Render.
-5. **cron-job.org** — add job, URL = `<render-url>/api/dinner/cron`, header `Authorization: Bearer <CRON_SECRET>`, schedule `0 18 * * *`, timezone Asia/Kolkata.
-
-CI: GitHub Actions runs backend typecheck + frontend build on every PR (`.github/workflows/ci.yml`).
-
----
-
-## Interview cheat sheet
-
-**One-sentence pitch:**
-> CaloriePal is an AI calorie tracker — users log food by photo or text, get a daily summary, and receive a 6 PM dinner suggestion by email based on what's left of their budget.
-
-**Why these choices:**
-- **MongoDB over Postgres** — food items have varying shapes (macros optional), and flexible schema wins over strict relations for this domain.
-- **Groq over OpenAI/Gemini** — generous free tier, sub-second latency, OpenAI-compatible SDK means we can swap providers with one env var.
-- **JWT over sessions** — stateless, no Redis needed, works across a free-tier Render dyno that cold-starts.
-- **Deterministic math for BMR/TDEE** — AI is unpredictable; nutrition math is a formula. Use AI where it adds value (image understanding, portion estimation) and plain code where it doesn't.
-- **External cron over in-process** — Render's free dyno sleeps. An external HTTP ping both wakes it and triggers the job.
-
-**Things I would do next:**
-- Add USDA FoodData Central lookup as a first pass before falling to AI (cheaper, more accurate for standard foods).
-- Cache daily summaries in `dailysummaries` so dashboard loads don't re-aggregate.
-- Replace the hand-curated dinner catalogue with user-specific history ("meals you've eaten that fit this budget").
-- Add refresh tokens (JWT currently expires in 7 days with no rotation).
-- Move image uploads to Cloudinary so users can revisit their photo logs.
