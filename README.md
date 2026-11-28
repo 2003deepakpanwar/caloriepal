@@ -40,8 +40,6 @@ An AI-powered calorie tracker. Users log food by uploading a photo (AI reads the
 | `qwen/qwen3.8-27b` | Vision | Reading food photos |
 | `openai/gpt-oss-20b` | Text | Auto-fill calorie lookup, custom dinner suggestions |
 
-Both are called with `temperature: 0`, `response_format: json_object`, Zod-validated on the backend, and retried on 429 / 503.
-
 ---
 
 ## Key design decisions
