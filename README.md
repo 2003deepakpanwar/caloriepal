@@ -57,8 +57,10 @@ Target = TDEE + goal delta (−500 / 0 / +300)
 
 Same inputs always give the same answer. No AI call for something that's pure math.
 
-### 2. AI quota is atomic
-Users get **20 photo uploads per day**. The `AIUsage` collection has a unique compound index on `(userId, date)`. The check-and-increment is a single `findOneAndUpdate` with upsert, so two simultaneous requests can't both pass the limit — the second one hits duplicate-key error 11000 and returns HTTP 429.
+### 2. Each user can only upload 20 photos a day
+We keep a small counter per user per day in the `AIUsage` collection. Before every photo analysis we try to add 1 to that counter — but only if it's still below 20. If it is, the upload goes through. If it isn't, we send back an error saying the limit is reached.
+
+The check and the increment happen in a single database call (not "read the number, then write it back"), so even if someone clicks upload twice at the exact same moment, only one of them gets counted. The second one gets the 429 error right away.
 
 ### 3. 6 PM dinner uses an external cron
 cron-job.org pings our `/api/dinner/cron` endpoint at 18:00 IST every day with a bearer secret. This triggers the recommendation + email for every user.
